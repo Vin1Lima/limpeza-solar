@@ -589,7 +589,7 @@ function simulaChuva(){ if(est.teste&&est.etapa==='Parado') cmd('simchuva'); }
 /* chuva entre 10h e 17h: a decisão fica no ESP32 (opção cs); aqui só o interruptor */
 function pintaChuvaSol(){
   liga('cs',est.chuvaSol);
-  $('csS').textContent=est.chuvaEspera?'Chovendo agora: a limpeza espera passar das 17h'
+  $('csS').textContent=est.chuvaEspera?(est.esperaRelogio?'Chovendo agora: esperando o relógio do ESP32 acertar':'Chovendo agora: a limpeza espera passar das 17h')
     :est.chuvaSol?'Ligado: a chuva dispara a limpeza a qualquer hora'
     :'Desligado: entre 10h e 17h a chuva não dispara a limpeza';
   $('csS').classList.toggle('alerta',!!est.chuvaEspera);
@@ -854,25 +854,29 @@ const quandoAc=c=>c[0]?c[0].slice(11,19)+' · '+c[0].slice(8,10)+'/'+c[0].slice(
 
 function montaAcionamentos(linhas){
   const lista=[], man={1:null,2:null}, chuvaDia={};
-  let ciclo=null, pre=[], inter=null;
+  let ciclo=null, pre=[], inter=null, temHora=true, ultCfgHora=null, ultFim=null;
   const fechaCiclo=m=>{ if(ciclo&&m) ciclo.semFim=m; ciclo=null; };
   for(const l of linhas){
     const c=l.split(';'); if(c.length<11||c[2]==='evento') continue;
     const ev=c[2], d=kvAc(c[10]);
     if(c[5]==='1'&&c[6]==='1'){ if(ciclo) ciclo.juntas=true; [1,2].forEach(n=>{ if(man[n]) man[n].juntas=true; }); }
+    if(ev==='relogio_ok'){ temHora=true; continue; }
+    if(ev==='config'&&/horario=|horario_auto=1/.test(c[10])){ ultCfgHora=c; continue; }
     if(ev==='ligou'){
+      temHora=false;
       fechaCiclo('o ESP32 reiniciou antes de terminar (queda de energia ou travamento?)');
       [1,2].forEach(n=>{ if(man[n]){ man[n].semFim='o ESP32 reiniciou com a bomba ligada'; man[n]=null; } });
       pre=[]; inter=null; continue;
     }
     if(ev==='limpeza_inicio'){
       fechaCiclo('começou outra limpeza antes desta terminar');
-      ciclo={tipo:c[3]==='botao'?'botao':(TIPO_AC[c[3]]?c[3]:'manual'), ini:c, d, bombas:pre, juntas:false};
+      ciclo={tipo:c[3]==='botao'?'botao':(TIPO_AC[c[3]]?c[3]:'manual'), ini:c, d, bombas:pre, juntas:false,
+             semHora:!temHora&&d.hora_certa!=='1', cfgHora:ultCfgHora, fimAntes:ultFim};
       pre=[];
       if(ciclo.tipo==='chuva'&&d.teste!=='1'){ const k=c[0].slice(0,10); ciclo.ordemDia=chuvaDia[k]=(chuvaDia[k]||0)+1; }
       lista.push(ciclo); continue;
     }
-    if(ev==='limpeza_fim'&&ciclo){ ciclo.fim=c; ciclo.df=d; ciclo=null; continue; }
+    if(ev==='limpeza_fim'&&ciclo){ ciclo.fim=c; ciclo.df=d; ultFim=c; ciclo=null; continue; }
     if(ev==='limpeza_interrompida'&&ciclo){ ciclo.inter=c; ciclo.di=d; ciclo=null; continue; }
     if(ev==='intertravamento'){ inter=c; continue; }
     if(ev==='seguranca'){ const n=+(c[10].match(/bomba (\d)/)||[])[1]; if(man[n]) man[n].seg=true; if(ciclo) ciclo.seg=true; continue; }
@@ -907,6 +911,9 @@ function avaliaAc(a){
       r.desc='Choveu de novo, mas o sensor de chuva já tinha feito a limpeza de hoje.';
       ch.push(['ok','Não limpou: o limite de 1 limpeza por chuva por dia funcionou']);
       if(!a.jaHoje) ch.push(['info','A limpeza por chuva anterior deste dia não está entre os registros carregados']);
+    } else if(/relogio/.test(c[10])){
+      r.desc='Choveu logo depois de o ESP32 ligar, antes de o relógio acertar.';
+      ch.push(['ok','Não limpou sem saber a hora: espera o relógio acertar para respeitar o bloqueio de 10h–17h e o limite de 1x por dia']);
     } else {
       r.desc='Choveu entre 10h e 17h com a opção “Permitir entre 10h e 17h” desligada.';
       ch.push(hora<0||(hora>=10&&hora<17)?['ok','Não limpou no sol forte: espera passar das 17h (proteção contra choque térmico)']
@@ -940,9 +947,12 @@ function avaliaAc(a){
     const rep=d.repetir_meses?(d.repetir_meses==='1'?'todo mês':'a cada '+d.repetir_meses+' meses'):'todo dia';
     r.desc='Limpeza automática pelo horário programado'+(d.programado?' das '+d.programado:'')+' ('+rep+
            (d.proxima?'; próxima em '+brAc(d.proxima):'')+'). Cada bomba: '+(tb/1000)+' s.';
-    if(d.atraso_ms!==undefined){ const at=+d.atraso_ms;
-      ch.push(at<1000?['ok','Começou na hora certa: a bomba 1 ligou '+at+' ms depois de '+(d.programado||c[0].slice(11,16))+':00']
-                     :['erro','Começou '+sAc(at)+' depois do horário (devia ser menos de 1 s)']); }
+    if(d.atraso_ms!==undefined){ const at=+d.atraso_ms, min=c[0].slice(0,16);
+      const mudou=a.cfgHora&&a.cfgHora[0].slice(0,16)===min, depois=a.fimAntes&&a.fimAntes[0].slice(0,16)===min;
+      if(at<1000) ch.push(['ok','Começou na hora certa: a bomba 1 ligou '+at+' ms depois de '+(d.programado||c[0].slice(11,16))+':00']);
+      else if(mudou) ch.push(['info','O horário foi mudado às '+a.cfgHora[0].slice(11,19)+', já dentro do minuto programado: começou logo em seguida ('+sAc(at)+' depois do :00, mas não é atraso do ESP32)']);
+      else if(depois) ch.push(['info','Às '+c[0].slice(11,16)+':00 outra limpeza ainda estava em andamento: esta começou assim que ela terminou ('+sAc(at)+' depois do :00)']);
+      else ch.push(['erro','Começou '+sAc(at)+' depois do horário (devia ser menos de 1 s)']); }
     if(d.programado&&c[0]&&c[0].slice(11,16)!==d.programado) ch.push(['erro','Começou às '+c[0].slice(11,16)+', mas o programado era '+d.programado]);
     if(d.atrasada_desde) ch.push(['info','Estava marcada para '+brAc(d.atrasada_desde)+', mas o ESP32 estava desligado nesse dia: limpou no 1º dia ligado, no mesmo horário (como deve ser)']);
   } else if(a.tipo==='chuva'){
@@ -955,6 +965,8 @@ function avaliaAc(a){
       ch.push(lt>lim?['ok','Sensor molhado: leitura '+lt+', acima do limite de '+lim]:['erro','Leitura '+lt+' abaixo do limite de '+lim+' (não devia ter limpado)']);
       if(d.molhado_s) ch.push(+d.molhado_s>=10?['ok','Só limpou depois de confirmar a chuva ('+d.molhado_s+' s molhado; mínimo 10 s)']:['erro','Limpou com só '+d.molhado_s+' s molhado (mínimo 10 s)']);
     }
+    if(!teste&&a.semHora) ch.push(['erro','Começou antes de o ESP32 acertar o relógio (logo depois de ligar): ele não sabia se era sol forte nem se já tinha limpado hoje. Corrigido na versão nova do firmware.']);
+    if(d.esperou_relogio) ch.push(['ok','Choveu antes de o relógio acertar: esperou saber a hora para decidir']);
     if(!teste){
       ch.push(a.ordemDia>1?['erro','É a '+a.ordemDia+'ª limpeza por chuva neste dia (devia ser no máximo 1)']:['ok','1ª limpeza por chuva do dia (limite de 1x por dia respeitado)']);
       if(d.esperou_17h) ch.push(['ok','A chuva veio no sol forte: esperou passar das 17h para limpar (proteção contra choque térmico)']);
