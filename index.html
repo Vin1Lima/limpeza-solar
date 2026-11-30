@@ -67,6 +67,20 @@ h1{font-size:clamp(19px,5.5vw,22px);font-weight:700}
   background:var(--suave);color:var(--tx);cursor:pointer;flex-shrink:0}
 .tema svg{width:20px;height:20px}
 .tema .lua{display:none}
+.cfgBtn svg{width:21px;height:21px}
+/* ---------- tela de Configurações ---------- */
+.cfgTela{position:fixed;inset:0;z-index:15;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.6)}
+.cfgTela .box{background:var(--bg);width:100%;max-width:440px;max-height:90vh;overflow:auto;padding:20px}
+.cfgCab{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.cfgCab h2{font-size:20px}
+.cfgSec{margin-top:16px}
+.cfgSec .seg{margin-top:4px}
+.cfgLin{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--linha);font-size:15px}
+.cfgLin:last-child{border-bottom:0}
+.cfgLin span:first-child{color:var(--mudo)}
+.cfgLin span:last-child{text-align:right;font-weight:600;word-break:break-word}
+.cfgLin .bom{color:var(--on)} .cfgLin .ruim{color:var(--no)}
+
 html[data-tema="claro"] .tema .sol{display:none}
 html[data-tema="claro"] .tema .lua{display:block}
 .chips{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
@@ -193,11 +207,11 @@ a.btn.prim{color:var(--sobreOk)}
 .ev.bom b{color:var(--on)} .ev.ruim b{color:var(--no)}
 .selo{font-size:12px;font-weight:700}
 /* acionamentos (aba Registros) */
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
-.chips button{border:1px solid var(--linha);background:transparent;color:var(--tx);border-radius:999px;min-height:36px;padding:0 12px;
+.filtroAc{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.filtroAc button{border:1px solid var(--linha);background:transparent;color:var(--tx);border-radius:999px;min-height:36px;padding:0 12px;
   font:inherit;font-size:13px;cursor:pointer}
-.chips button.sel{background:var(--sel);border-color:var(--mudo);font-weight:700}
-.chips button.ruim{color:var(--no)}
+.filtroAc button.sel{background:var(--sel);border-color:var(--mudo);font-weight:700}
+.filtroAc button.ruim{color:var(--no)}
 .ac{--av:#F5A524;--cor:var(--on);display:grid;gap:4px;padding:10px 12px;border-radius:12px;background:var(--bg);
   border:1px solid var(--linha);border-left:4px solid var(--cor);font-size:13px;-webkit-user-select:text;user-select:text}
 html[data-tema="claro"] .ac{--av:#B45309}
@@ -265,10 +279,7 @@ html[data-tema="claro"] .ac{--av:#B45309}
       <h1>Limpeza solar</h1>
       <div class="dir">
         <span id="con" class="con espera"><span class="dot"></span><span id="contx">Conectando…</span></span>
-        <button class="tema" onclick="trocaTema()" aria-label="Alternar tema claro/escuro">
-          <svg class="sol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-          <svg class="lua" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-        </button>
+        <button class="tema cfgBtn" onclick="abreCfg()" aria-label="Configurações (tema e rede)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
       </div>
     </div>
     <div id="aviso" class="aviso" role="status" hidden></div>
@@ -405,7 +416,7 @@ html[data-tema="claro"] .ac{--av:#B45309}
       </div>
       <div id="acBox">
         <span class="sub" style="display:block;margin-top:10px">Cada limpeza ou bomba ligada, separada pelo modo de acionamento, com a explicação de como foi acionada e a conferência do que o ESP32 fez (✓ certo · ✗ errado · i informação).</span>
-        <div id="filtrosAc" class="chips" role="group" aria-label="Filtrar por modo"></div>
+        <div id="filtrosAc" class="filtroAc" role="group" aria-label="Filtrar por modo"></div>
         <span id="resumoAc" class="sub" style="display:block;margin-top:8px"></span>
         <div id="acion" class="lista"></div>
       </div>
@@ -415,6 +426,35 @@ html[data-tema="claro"] .ac{--av:#B45309}
   </section>
 
   <div class="nota">Entrou como <b id="quem"></b> · <button class="link" onclick="sair()">Sair</button></div>
+</div>
+
+<div id="cfgTela" class="cfgTela" role="dialog" aria-modal="true" aria-labelledby="cfgTit" hidden>
+  <div class="box">
+    <div class="cfgCab"><h2 id="cfgTit">Configurações</h2>
+      <button class="tema" onclick="fechaCfg()" aria-label="Fechar configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="cfgSec">
+      <div class="rot">Aparência</div>
+      <div class="seg" role="radiogroup" aria-label="Tema">
+        <button id="tEsc" role="radio" onclick="poeTema('escuro')">Escuro</button>
+        <button id="tCla" role="radio" onclick="poeTema('claro')">Claro</button>
+      </div>
+    </div>
+    <div class="cfgSec">
+      <div class="rot">Rede do ESP32 (internet)</div>
+      <div class="cfgLin"><span>Wi-Fi</span><span id="cWifi">—</span></div>
+      <div class="cfgLin"><span>Situação</span><span id="cEstado">—</span></div>
+      <div class="cfgLin"><span>Sinal</span><span id="cSinal">—</span></div>
+      <div class="cfgLin"><span>IP na rede</span><span id="cIp">—</span></div>
+      <div class="cfgLin"><span>Acesso pela internet</span><span id="cNuvem">—</span></div>
+    </div>
+    <div class="cfgSec">
+      <div class="rot">ESP32</div>
+      <div class="cfgLin"><span>Rede própria</span><span>LimpezaSolar · 192.168.4.1</span></div>
+      <div class="cfgLin"><span>Relógio</span><span id="cRel">—</span></div>
+      <div class="cfgLin"><span>Firmware</span><span id="cVer">—</span></div>
+    </div>
+    <span class="sub" style="display:block;margin-top:14px">Para trocar o Wi-Fi da internet, mude WIFI_CASA_NOME e WIFI_CASA_SENHA no arquivo segredos.h e grave a placa de novo.</span>
+  </div>
 </div>
 
 <div id="modal" class="modal" role="alertdialog" aria-modal="true" aria-labelledby="mTit" aria-describedby="mTxt" hidden>
@@ -489,6 +529,7 @@ function pinta(s){
   [1,2].forEach(n=>{ liga('b'+n,s['b'+n]); $('t'+n).textContent=s['b'+n]?'ligada':'desligada'; });
   $('parar').classList.toggle('ativo',rodando||s.b1||s.b2);
   $('regInfo').textContent=textoRegInfo(s);
+  if(!$('cfgTela').hidden) pintaCfg();
   $('rede').textContent=s.wifi?'Placa no Wi-Fi "'+s.wifi+'" · sinal '+s.rssi+' dBm':'';
 }
 function textoCiclo(t){ return 'Ciclo total '+(t*2+15)+' s · detergente '+t+' s · pausa 15 s · água '+t+' s'; }
@@ -1102,6 +1143,28 @@ function baixaTempos(){
     const d=x.quando; return d.getFullYear()+'-'+dd(d.getMonth()+1)+'-'+dd(d.getDate())+' '+dd(d.getHours())+':'+dd(d.getMinutes())+':'+dd(d.getSeconds())+'.'+String(d.getMilliseconds()).padStart(3,'0')+';'+x.comando+';'+x.ms; })));
 }
 
+/* ---- tela de Configurações (tema + rede do ESP32) ---- */
+function abreCfg(){ pintaCfg(); $('cfgTela').hidden=false; $('cfgTela').querySelector('.tema').focus(); }
+function fechaCfg(){ $('cfgTela').hidden=true; }
+function poeTema(t){ if((document.documentElement.getAttribute('data-tema')==='claro')!==(t==='claro')) trocaTema(); pintaCfg(); }
+function qualidadeSinal(r){ return r>=-55?'ótimo':r>=-67?'bom':r>=-75?'fraco':'muito fraco'; }
+function pintaCfg(){
+  const claro=document.documentElement.getAttribute('data-tema')==='claro';
+  [['tEsc',!claro],['tCla',claro]].forEach(([id,s])=>{ $(id).classList.toggle('sel',s); $(id).setAttribute('aria-checked',s); });
+  const s=est||{}, on=(id,txt,cl)=>{ $(id).textContent=txt; $(id).className=cl||''; };
+  if(!s.inet){ on('cWifi','não configurado'); on('cEstado','só a rede própria (sem internet)'); on('cSinal','—'); on('cIp','—'); }
+  else {
+    on('cWifi',s.wifi||'—');
+    on('cEstado',s.wifiOk?'Conectado':'Procurando a rede…',s.wifiOk?'bom':'ruim');
+    on('cSinal',s.wifiOk&&s.rssi?s.rssi+' dBm ('+qualidadeSinal(s.rssi)+')':'—', s.wifiOk&&s.rssi<-75?'ruim':'');
+    on('cIp',s.wifiOk&&s.ip?s.ip:'—');
+  }
+  on('cNuvem',s.nuvem?'Ativo':'Desconectado',s.nuvem?'bom':'ruim');
+  on('cRel',s.relogio?s.relogio+(typeof textoFuso==='function'?textoFuso(s.fuso):''):'ainda não acertado');
+  on('cVer',s.ver?'versão '+s.ver:'—');
+}
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!$('cfgTela').hidden) fechaCfg(); });
+$('cfgTela').addEventListener('click',e=>{ if(e.target===$('cfgTela')) fechaCfg(); });
 function trocaTema(){
   const r=document.documentElement, novo=r.getAttribute('data-tema')==='claro'?'escuro':'claro';
   r.setAttribute('data-tema',novo);
