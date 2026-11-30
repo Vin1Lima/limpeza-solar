@@ -129,6 +129,14 @@ button.box{background:var(--suave);border:1px solid var(--linha);padding:16px;mi
   background:var(--bg);border:1px solid var(--linha);border-radius:12px;cursor:pointer}
 .hora select:focus{outline:2px solid var(--ok);outline-offset:1px}
 .hora .dois{font-size:30px;font-weight:700;line-height:62px}
+.rep{display:flex;flex-direction:column;gap:10px}
+.rep select,.rep input{-webkit-appearance:none;appearance:none;width:100%;box-sizing:border-box;min-height:50px;padding:0 14px;
+  font:inherit;font-size:17px;font-weight:600;color:var(--tx);background-color:var(--bg);border:1px solid var(--linha);border-radius:12px}
+.rep select{cursor:pointer;padding-right:40px;background-repeat:no-repeat;background-size:6px 6px;
+  background-image:linear-gradient(45deg,transparent 50%,var(--mudo) 50%),linear-gradient(135deg,var(--mudo) 50%,transparent 50%);
+  background-position:calc(100% - 24px) 50%,calc(100% - 18px) 50%}
+.rep select:focus,.rep input:focus{outline:2px solid var(--ok);outline-offset:1px}
+.rep label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--mudo)}
 
 /* ---------- botão PARAR sempre visível ---------- */
 .rodape{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-top:1px solid var(--linha);
@@ -183,6 +191,29 @@ a.btn.prim{color:var(--sobreOk)}
 .ev b{font-size:14px}
 .ev .d{color:var(--mudo);word-break:break-word}
 .ev.bom b{color:var(--on)} .ev.ruim b{color:var(--no)}
+.selo{font-size:12px;font-weight:700}
+/* acionamentos (aba Registros) */
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chips button{border:1px solid var(--linha);background:transparent;color:var(--tx);border-radius:999px;min-height:36px;padding:0 12px;
+  font:inherit;font-size:13px;cursor:pointer}
+.chips button.sel{background:var(--sel);border-color:var(--mudo);font-weight:700}
+.chips button.ruim{color:var(--no)}
+.ac{--av:#F5A524;--cor:var(--on);display:grid;gap:4px;padding:10px 12px;border-radius:12px;background:var(--bg);
+  border:1px solid var(--linha);border-left:4px solid var(--cor);font-size:13px;-webkit-user-select:text;user-select:text}
+html[data-tema="claro"] .ac{--av:#B45309}
+.ac.atencao{--cor:var(--no)} .ac.interrompida,.ac.andamento{--cor:var(--av)}
+.acTopo{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.ac .selo{color:var(--cor)}
+.ac .q{color:var(--mudo);font-size:12px;font-variant-numeric:tabular-nums}
+.ac b{font-size:15px}
+.ac .grp{color:var(--mudo);font-size:12px}
+.ac p{margin:2px 0 0;line-height:1.4}
+.ac ul{margin:4px 0 0;padding:0;list-style:none;display:grid;gap:3px}
+.ac li{position:relative;padding-left:20px;line-height:1.35;color:var(--mudo)}
+.ac li::before{position:absolute;left:0;font-weight:700}
+.ac li.ok::before{content:"✓";color:var(--on)}
+.ac li.erro{color:var(--tx)} .ac li.erro::before{content:"✗";color:var(--no)}
+.ac li.info::before{content:"i";color:var(--av);left:4px}
 .metricas{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0;text-align:center}
 .metricas b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
 .metricas span{font-size:11px;color:var(--mudo)}
@@ -274,7 +305,7 @@ a.btn.prim{color:var(--sobreOk)}
   <section id="aba1" class="aba" role="tabpanel">
     <div class="box">
       <button class="item" onclick="autoTg('autoHora','ah','ah')">
-        <span><b>Horário programado</b><span class="sub">Limpa todo dia no horário abaixo</span></span>
+        <span><b>Horário programado</b><span class="sub">Limpa no horário e na repetição abaixo</span></span>
         <span id="ah" class="sw" role="switch" aria-label="Horário programado"></span>
       </button>
       <div class="hora">
@@ -284,6 +315,12 @@ a.btn.prim{color:var(--sobreOk)}
       </div>
       <span id="relogio" class="sub" style="text-align:center;margin-top:10px"></span>
       <span id="avisoHora" class="sub alerta" style="text-align:center" hidden>⚠ Horário de sol forte (10h–17h): risco de choque térmico na placa</span>
+      <div class="modo rep">
+        <div class="rot">Repetir</div>
+        <select id="rp" aria-label="Repetir a limpeza programada" onchange="mudaRep()"></select>
+        <label id="pdBox" hidden>Data da próxima limpeza<input id="pd" type="date" onchange="mudaRep()"></label>
+        <div id="repS" class="dica" style="margin-top:2px"></div>
+      </div>
       <div class="modo">
         <div class="rot">Tempo de cada bomba</div>
         <div id="segh" class="seg" role="radiogroup" aria-label="Tempo da limpeza programada">
@@ -296,7 +333,7 @@ a.btn.prim{color:var(--sobreOk)}
     <div class="box">
       <button class="item" onclick="autoTg('autoChuva','ac','ac')">
         <span><b>Quando chover</b>
-          <span class="sub">Após 10 s de chuva · no máx. 1x a cada 30 min</span>
+          <span class="sub">Após 10 s de chuva · no máx. 1x por dia</span>
           <span id="chuvaN" class="sub"></span></span>
         <span id="ac" class="sw" role="switch" aria-label="Limpar quando chover"></span>
       </button>
@@ -319,7 +356,7 @@ a.btn.prim{color:var(--sobreOk)}
     <div id="testeBox" class="box larga" hidden>
       <button class="item" onclick="tgTeste()">
         <span><b>Modo teste do sensor de chuva</b>
-          <span class="sub">Só para testes: a chuva dispara a limpeza a qualquer hora, sem esperar 30 min nem o bloqueio de 10h–17h, e rearma com 3 s seco.</span>
+          <span class="sub">Só para testes: a chuva dispara a limpeza a qualquer hora, sem o limite de 1x por dia nem o bloqueio de 10h–17h, e rearma com 3 s seco.</span>
           <span id="testeS" class="sub"></span></span>
         <span id="tx" class="sw" role="switch" aria-label="Modo teste do sensor de chuva"></span>
       </button>
@@ -355,13 +392,24 @@ a.btn.prim{color:var(--sobreOk)}
       <div class="acoes2"><button class="btn sec" onclick="baixaTempos()">Baixar tempos de resposta (CSV)</button></div>
     </div>
     <div class="box larga">
-      <div class="rot">Eventos do ESP32</div>
+      <div class="rot">Acionamentos e eventos do ESP32</div>
       <span id="regInfo" class="sub"></span>
       <div class="acoes2">
         <button id="histBtn" class="btn prim" onclick="pedeHistorico()">Carregar histórico do ESP32</button>
         <button class="btn sec" onclick="baixaEventos()">Baixar eventos (CSV)</button>
+        <button class="btn sec" onclick="baixaAcionamentos()">Baixar acionamentos (CSV)</button>
       </div>
-      <div id="lista" class="lista"></div>
+            <div id="vistaRegSeg" class="seg" role="radiogroup" aria-label="Como mostrar os registros" style="margin-top:12px">
+        <button id="vAc" class="sel" role="radio" aria-checked="true" onclick="vistaReg('ac')">Acionamentos</button>
+        <button id="vEv" role="radio" aria-checked="false" onclick="vistaReg('ev')">Todos os eventos</button>
+      </div>
+      <div id="acBox">
+        <span class="sub" style="display:block;margin-top:10px">Cada limpeza ou bomba ligada, separada pelo modo de acionamento, com a explicação de como foi acionada e a conferência do que o ESP32 fez (✓ certo · ✗ errado · i informação).</span>
+        <div id="filtrosAc" class="chips" role="group" aria-label="Filtrar por modo"></div>
+        <span id="resumoAc" class="sub" style="display:block;margin-top:8px"></span>
+        <div id="acion" class="lista"></div>
+      </div>
+      <div id="lista" class="lista" hidden></div>
       <div class="acoes2"><button class="link" style="color:var(--no)" onclick="apagaReg()">Apagar registros do ESP32</button></div>
     </div>
   </section>
@@ -407,7 +455,7 @@ function aba(i){
     $('tab'+k).setAttribute('aria-selected',k===i);
   }
   try{localStorage.setItem('aba',i)}catch(e){}
-  if(i===3) pintaLista(regLinhas);
+  if(i===3) pintaRegs(regLinhas);
   window.scrollTo(0,0);
 }
 function textoFuso(f){ return f===undefined?'':' (UTC'+(f>0?'−':'+')+Math.abs(f/60)+')'; }
@@ -436,7 +484,7 @@ function pinta(s){
   $('relogio').textContent=s.relogio?'Relógio do ESP32: '+s.relogio+textoFuso(s.fuso):'Relógio do ESP32 ainda não acertado';
   $('relogio').style.color=s.relogio?'':'var(--no)';
   notaHora();
-  $('chuvaN').textContent='Leitura agora: '+s.chuva;
+  $('chuvaN').textContent='Leitura agora: '+s.chuva+(s.chuvaHoje?' · já limpou por chuva hoje':'');
 
   [1,2].forEach(n=>{ liga('b'+n,s['b'+n]); $('t'+n).textContent=s['b'+n]?'ligada':'desligada'; });
   $('parar').classList.toggle('ativo',rodando||s.b1||s.b2);
@@ -455,6 +503,7 @@ function pintaSeg(m,t,trava){
 (function(){   /* opções 00–23 e 00–59 */
   const dd=n=>String(n).padStart(2,'0');
   for(let i=0;i<24;i++) $('hh').add(new Option(dd(i),dd(i)));
+  for(let n=0;n<=12;n++) $('rp').add(new Option(textoRep(n),n));
   for(let i=0;i<60;i++) $('mm').add(new Option(dd(i),dd(i)));
 })();
 
@@ -556,6 +605,35 @@ function tgChuvaSol(){
 function notaHora(){
   const p=(est.hora||'').split(':'), forte=p.length===2&&solForte(+p[0]+(+p[1])/60);
   $('avisoHora').hidden=!(forte&&est.autoHora);
+  pintaRep();
+}
+/* ---- repetição: todo dia ou a cada N meses (de mês em mês, de 2 em 2...) ----
+   O ESP32 guarda a data da próxima limpeza e calcula as seguintes sozinho. */
+const dataBR=d=>d?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'';
+function hojeISO(){ const d=new Date(); return d.getFullYear()+'-'+dd(d.getMonth()+1)+'-'+dd(d.getDate()); }
+function textoRep(n){ return n===0?'Todo dia':n===1?'Todo mês':n===12?'Uma vez por ano (a cada 12 meses)':'A cada '+n+' meses'; }
+function mudaRep(){
+  const n=+$('rp').value; let d=$('pd').value;
+  if(n>0&&(!d||d<hojeISO())){ d=hojeISO(); $('pd').value=d; }
+  document.activeElement.blur();
+  est.rep=n; est.prox=n>0?d:''; pintaRep();       // muda na hora; o ESP32 confirma a data
+  cfg('rp='+n+(n>0?'&pd='+d.replace(/-/g,''):''));
+}
+function pintaRep(){
+  const n=est.rep||0, foco=document.activeElement;
+  if(foco!==$('rp')&&foco!==$('pd')){ $('rp').value=n; if(est.prox) $('pd').value=est.prox; }
+  $('pd').min=hojeISO();
+  $('pdBox').hidden=n===0;
+  let t;
+  if(n===0) t='Limpa todos os dias às '+(est.hora||'--:--')+'.';
+  else if(!est.prox) t='Escolha a data da próxima limpeza.';
+  else {
+    t='Próxima limpeza: '+dataBR(est.prox)+' às '+est.hora+'. Depois, '+(n===1?'todo mês':n===12?'uma vez por ano':'a cada '+n+' meses')+'.';
+    const dia=+est.prox.slice(8);
+    if(dia>28) t+=' Nos meses que não têm o dia '+dia+', limpa no último dia do mês.';
+  }
+  if(n>0&&!est.autoHora) t+=' (ligue o Horário programado acima)';
+  $('repS').textContent=t;
 }
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!$('modal').hidden) $('mNao').click(); });
 $('modal').addEventListener('click',e=>{ if(e.target===$('modal')) $('mNao').click(); });   // toque fora = cancelar
@@ -728,7 +806,7 @@ const NOME_EV={ligou:'ESP32 ligou',wifi_on:'Wi-Fi conectado',wifi_off:'Wi-Fi cai
   limpeza_inicio:'Limpeza iniciada',limpeza_fim:'Limpeza concluída',limpeza_interrompida:'Limpeza interrompida',
   comando_ignorado:'Comando ignorado',intertravamento:'Intertravamento (uma bomba por vez)',bomba_liga:'Bomba ligada',bomba_desliga:'Bomba desligada',
   seguranca:'Desligamento de segurança',chuva_molhou:'Sensor molhou',chuva_secou:'Sensor secou',
-  chuva_bloqueada:'Chuva bloqueada (10h–17h)',leitura:'Leitura do sensor',config:'Configuração alterada',
+  chuva_bloqueada:'Chuva bloqueada (10h–17h)',chuva_ignorada:'Chuva ignorada (já limpou hoje)',leitura:'Leitura do sensor',config:'Configuração alterada',
   registros_apagados:'Registros apagados'};
 const ORIGEM={auto:'',botao:'pelo botão da placa',site_local:'pelo site local',internet:'pela internet'};
 const MODO={manual:'modo manual',horario:'modo horário',chuva:'modo chuva',botao:'modo botão',manual_bomba:'bomba manual',seguranca:'segurança'};
@@ -741,7 +819,7 @@ function pintaLista(linhas){
     /* colunas: 0 data_hora, 1 uptime_ms, 2 evento, 3 modo, 4 origem, 5 bomba1, 6 bomba2, 7 etapa, 8 leitura, 9 sensor, 10 detalhe */
     const c=l.split(';'); if(c.length<11) continue;
     const ev=document.createElement('div');
-    ev.className='ev'+(/falha|_off|seguranca|interrompida|bloqueada|ignorado/.test(c[2])?' ruim':/limpeza_fim|_on$|relogio_ok/.test(c[2])?' bom':'');
+    ev.className='ev'+(/falha|_off|seguranca|interrompida|bloqueada|ignorad/.test(c[2])?' ruim':/limpeza_fim|_on$|relogio_ok/.test(c[2])?' bom':'');
     const q=document.createElement('span'); q.className='q';
     q.textContent=c[0]?c[0].slice(11,19)+'\n'+c[0].slice(8,10)+'/'+c[0].slice(5,7):'+'+Math.round(c[1]/1000)+' s\n(sem hora)';
     const t=document.createElement('b'); t.textContent=NOME_EV[c[2]]||c[2];
@@ -751,6 +829,208 @@ function pintaLista(linhas){
       'chuva '+c[8]+' ('+c[9]+')'].filter(Boolean).join(' · ');
     ev.append(q,t,d); el.append(ev);
   }
+}
+const TXT_SEM_AC='Nenhum acionamento ainda. Toque em “Carregar histórico do ESP32” para ver os anteriores.';
+/* ================= ACIONAMENTOS =================
+   Junta os eventos de cada acionamento (uma limpeza, uma bomba ligada à mão, uma chuva que não limpou)
+   e confere, com os números gravados pelo ESP32, se ele fez o que devia. */
+const LIMIAR_AC=800, PAUSA_AC=15000, TOL_AC=500;
+const TIPO_AC={
+  horario:{grupo:'Automático',nome:'Horário programado',f:'horario'},
+  chuva:{grupo:'Automático',nome:'Sensor de chuva',f:'chuva'},
+  chuva_sem:{grupo:'Automático',nome:'Sensor de chuva (sem limpeza)',f:'chuva'},
+  manual:{grupo:'Manual',nome:'Limpeza completa',f:'manual'},
+  botao:{grupo:'Manual',nome:'Limpeza completa pelo botão da placa',f:'manual'},
+  manual_bomba:{grupo:'Manual',nome:'Uma bomba por vez',f:'bomba'}};
+const FILTROS_AC=[['todos','Todos'],['horario','Horário'],['chuva','Sensor de chuva'],['manual','Manual (completa)'],['bomba','Manual (1 bomba)'],['atencao','Conferir']];
+const NOME_B={1:'Bomba 1 (detergente)',2:'Bomba 2 (água)'};
+const ORIG_AC={auto:'pelo próprio ESP32',botao:'pelo botão da placa',site_local:'pelo site local',internet:'pela internet'};
+const SELO_AC={ok:'✓ Certo',atencao:'⚠ Conferir',interrompida:'■ Interrompida',andamento:'● Em andamento'};
+let filtroAc='todos', vistaAc='ac', linhasAc=[];
+function kvAc(t){ const o={}; (t||'').split(' ').forEach(p=>{ const i=p.indexOf('='); if(i>0) o[p.slice(0,i)]=p.slice(i+1); }); return o; }
+const sAc=ms=>(ms/1000).toFixed(1).replace('.',',')+' s';
+const brAc=d=>d?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'';
+const quandoAc=c=>c[0]?c[0].slice(11,19)+' · '+c[0].slice(8,10)+'/'+c[0].slice(5,7):'(sem hora) +'+Math.round(c[1]/1000)+' s';
+
+function montaAcionamentos(linhas){
+  const lista=[], man={1:null,2:null}, chuvaDia={};
+  let ciclo=null, pre=[], inter=null;
+  const fechaCiclo=m=>{ if(ciclo&&m) ciclo.semFim=m; ciclo=null; };
+  for(const l of linhas){
+    const c=l.split(';'); if(c.length<11||c[2]==='evento') continue;
+    const ev=c[2], d=kvAc(c[10]);
+    if(c[5]==='1'&&c[6]==='1'){ if(ciclo) ciclo.juntas=true; [1,2].forEach(n=>{ if(man[n]) man[n].juntas=true; }); }
+    if(ev==='ligou'){
+      fechaCiclo('o ESP32 reiniciou antes de terminar (queda de energia ou travamento?)');
+      [1,2].forEach(n=>{ if(man[n]){ man[n].semFim='o ESP32 reiniciou com a bomba ligada'; man[n]=null; } });
+      pre=[]; inter=null; continue;
+    }
+    if(ev==='limpeza_inicio'){
+      fechaCiclo('começou outra limpeza antes desta terminar');
+      ciclo={tipo:c[3]==='botao'?'botao':(TIPO_AC[c[3]]?c[3]:'manual'), ini:c, d, bombas:pre, juntas:false};
+      pre=[];
+      if(ciclo.tipo==='chuva'&&d.teste!=='1'){ const k=c[0].slice(0,10); ciclo.ordemDia=chuvaDia[k]=(chuvaDia[k]||0)+1; }
+      lista.push(ciclo); continue;
+    }
+    if(ev==='limpeza_fim'&&ciclo){ ciclo.fim=c; ciclo.df=d; ciclo=null; continue; }
+    if(ev==='limpeza_interrompida'&&ciclo){ ciclo.inter=c; ciclo.di=d; ciclo=null; continue; }
+    if(ev==='intertravamento'){ inter=c; continue; }
+    if(ev==='seguranca'){ const n=+(c[10].match(/bomba (\d)/)||[])[1]; if(man[n]) man[n].seg=true; if(ciclo) ciclo.seg=true; continue; }
+    if(ev==='bomba_liga'||ev==='bomba_desliga'){
+      const n=+d.bomba, modoCic=!['manual_bomba','seguranca','-'].includes(c[3]);
+      if(ev==='bomba_liga'){
+        if(c[3]==='manual_bomba'){ const a={tipo:'manual_bomba',n,ini:c,inter,juntas:false}; man[n]=a; lista.push(a); }
+        else if(modoCic) (ciclo?ciclo.bombas:pre).push(['liga',n,c]);
+        inter=null;
+      } else {
+        if(man[n]){ const a=man[n]; a.fim=c; a.ms=+d.ligada_ms; a.fimPor=inter?'trava':modoCic?'ciclo':c[3]==='seguranca'?'seguranca':'mao'; man[n]=null; }
+        else if(modoCic) (ciclo?ciclo.bombas:pre).push(['desliga',n,c]);
+      }
+      continue;
+    }
+    if(ev==='chuva_ignorada'||ev==='chuva_bloqueada'){
+      const k=c[0].slice(0,10);
+      lista.push({tipo:'chuva_sem',ini:c,ev,jaHoje:chuvaDia[k]||0}); continue;
+    }
+  }
+  return lista.map(avaliaAc);
+}
+
+function avaliaAc(a){
+  const c=a.ini, d=a.d||{}, ch=[], orig=ORIG_AC[c[4]]||'';
+  const r={a, tipo:a.tipo, quando:quandoAc(c), dataHora:c[0], origem:orig, checks:ch, desc:'', dur:''};
+  const T=TIPO_AC[a.tipo]; r.grupo=T.grupo; r.nome=T.nome; r.f=T.f;
+  const hora=c[0]?+c[0].slice(11,13):-1;
+
+  if(a.tipo==='chuva_sem'){
+    if(a.ev==='chuva_ignorada'){
+      r.desc='Choveu de novo, mas o sensor de chuva já tinha feito a limpeza de hoje.';
+      ch.push(['ok','Não limpou: o limite de 1 limpeza por chuva por dia funcionou']);
+      if(!a.jaHoje) ch.push(['info','A limpeza por chuva anterior deste dia não está entre os registros carregados']);
+    } else {
+      r.desc='Choveu entre 10h e 17h com a opção “Permitir entre 10h e 17h” desligada.';
+      ch.push(hora<0||(hora>=10&&hora<17)?['ok','Não limpou no sol forte: espera passar das 17h (proteção contra choque térmico)']
+                                         :['erro','Bloqueou a chuva fora do horário de 10h–17h']);
+    }
+    r.status=ch.some(x=>x[0]==='erro')?'atencao':'ok';
+    return r;
+  }
+
+  if(a.tipo==='manual_bomba'){
+    r.nome=NOME_B[a.n]||('Bomba '+a.n); r.grupo='Manual · uma bomba por vez';
+    r.desc=(NOME_B[a.n]||'Bomba')+' ligada manualmente '+orig+'.';
+    if(a.inter) ch.push(['ok','A outra bomba estava ligada e foi desligada antes: a trava de uma bomba por vez funcionou']);
+    ch.push(a.juntas?['erro','As duas bombas ficaram ligadas ao mesmo tempo']:['ok','Só esta bomba ficou ligada (nunca as duas juntas)']);
+    if(a.fim){
+      r.dur=sAc(a.ms);
+      const por={trava:'pela trava, para ligar a outra bomba',ciclo:'porque uma limpeza começou',
+                 seguranca:'pela segurança, que desliga sozinha depois de 60 s',mao:'manualmente '+(ORIG_AC[a.fim[4]]||'')}[a.fimPor];
+      ch.push(['ok','Ficou ligada '+sAc(a.ms)+' e foi desligada '+por]);
+      if(a.fimPor==='seguranca'||a.seg) ch.push(a.ms<=61500?['info','Ficou ligada até o limite: a segurança desligou após 60 s (funcionou como esperado)']
+                                                         :['erro','A segurança desligou só depois de '+sAc(a.ms)+' (devia ser 60 s)']);
+      else if(a.ms>61500) ch.push(['erro','Ficou mais de 60 s ligada sem a segurança desligar']);
+    } else if(a.semFim) ch.push(['erro','Não tem o desligamento: '+a.semFim]);
+    r.status=ch.some(x=>x[0]==='erro')?'atencao':(a.fim?'ok':'andamento');
+    return r;
+  }
+
+  /* ---- limpeza completa (horário, chuva, manual, botão) ---- */
+  const tb=(+d.tempo_bomba_s||5)*1000;
+  if(a.tipo==='horario'){
+    const rep=d.repetir_meses?(d.repetir_meses==='1'?'todo mês':'a cada '+d.repetir_meses+' meses'):'todo dia';
+    r.desc='Limpeza automática pelo horário programado'+(d.programado?' das '+d.programado:'')+' ('+rep+
+           (d.proxima?'; próxima em '+brAc(d.proxima):'')+'). Cada bomba: '+(tb/1000)+' s.';
+    if(d.atraso_ms!==undefined){ const at=+d.atraso_ms;
+      ch.push(at<1000?['ok','Começou na hora certa: a bomba 1 ligou '+at+' ms depois de '+(d.programado||c[0].slice(11,16))+':00']
+                     :['erro','Começou '+sAc(at)+' depois do horário (devia ser menos de 1 s)']); }
+    if(d.programado&&c[0]&&c[0].slice(11,16)!==d.programado) ch.push(['erro','Começou às '+c[0].slice(11,16)+', mas o programado era '+d.programado]);
+    if(d.atrasada_desde) ch.push(['info','Estava marcada para '+brAc(d.atrasada_desde)+', mas o ESP32 estava desligado nesse dia: limpou no 1º dia ligado, no mesmo horário (como deve ser)']);
+  } else if(a.tipo==='chuva'){
+    const teste=d.teste==='1', sim=d.simulado==='1';
+    r.desc=sim?'Chuva simulada pelo modo teste (botão “Simular chuva”), sem água no sensor.'
+              :'Limpeza automática pelo sensor de chuva'+(d.molhado_s?': o sensor ficou molhado por '+d.molhado_s+' s seguidos':'')+'.';
+    r.desc+=' Cada bomba: '+(tb/1000)+' s.';
+    if(teste){ r.nome='Sensor de chuva (modo teste)'; r.desc+=' Modo teste ligado: sem o limite de 1x por dia e sem o bloqueio de 10h–17h.'; }
+    if(!sim){ const lt=+c[8], lim=+d.limiar||LIMIAR_AC;
+      ch.push(lt>lim?['ok','Sensor molhado: leitura '+lt+', acima do limite de '+lim]:['erro','Leitura '+lt+' abaixo do limite de '+lim+' (não devia ter limpado)']);
+      if(d.molhado_s) ch.push(+d.molhado_s>=10?['ok','Só limpou depois de confirmar a chuva ('+d.molhado_s+' s molhado; mínimo 10 s)']:['erro','Limpou com só '+d.molhado_s+' s molhado (mínimo 10 s)']);
+    }
+    if(!teste){
+      ch.push(a.ordemDia>1?['erro','É a '+a.ordemDia+'ª limpeza por chuva neste dia (devia ser no máximo 1)']:['ok','1ª limpeza por chuva do dia (limite de 1x por dia respeitado)']);
+      if(d.esperou_17h) ch.push(['ok','A chuva veio no sol forte: esperou passar das 17h para limpar (proteção contra choque térmico)']);
+      else if(hora>=10&&hora<17) ch.push(d.sol_10h17h==='permitido'?['info','Limpou entre 10h e 17h porque a opção “Permitir entre 10h e 17h” estava ligada']
+                                                                 :['erro','Limpou entre 10h e 17h (devia esperar passar das 17h)']);
+    }
+  } else {
+    r.desc=(a.tipo==='botao'?'Limpeza completa iniciada pelo botão BOOT da placa.':'Limpeza completa iniciada manualmente '+orig+'.')+' Cada bomba: '+(tb/1000)+' s.';
+    if(hora>=10&&hora<17) ch.push(['info','Feita entre 10h e 17h, depois do aviso de sol forte (risco de choque térmico)']);
+  }
+
+  ch.push(a.juntas||a.seg?['erro',a.juntas?'As duas bombas ficaram ligadas ao mesmo tempo':'A segurança de 60 s precisou desligar uma bomba no meio da limpeza']
+                         :['ok','Uma bomba por vez: nunca as duas ligadas juntas']);
+  if(a.fim){
+    const ult=a.bombas.slice(-4), certa=ult.map(b=>b[0]+b[1]).join(',')==='liga1,desliga1,liga2,desliga2';
+    ch.push(certa?['ok','Ordem certa: detergente → pausa → água']
+                 :['erro','Ordem das bombas diferente do esperado ('+ult.map(b=>'B'+b[1]+' '+b[0]).join(' → ')+')']);
+    const f=a.df, det=+f.detergente_ms, pa=+f.pausa_ms, ag=+f.agua_ms, tot=+f.total_ms, prev=+f.previsto_ms, er=+f.erro_ms;
+    const okT=Math.abs(det-tb)<=TOL_AC&&Math.abs(pa-PAUSA_AC)<=TOL_AC&&Math.abs(ag-tb)<=TOL_AC;
+    ch.push([okT?'ok':'erro','Tempos medidos: detergente '+sAc(det)+' · pausa '+sAc(pa)+' · água '+sAc(ag)+
+            ' (previsto '+sAc(tb)+' · '+sAc(PAUSA_AC)+' · '+sAc(tb)+'; tolerância 0,5 s)']);
+    ch.push([Math.abs(er)<=1000?'ok':'erro','Duração total '+sAc(tot)+' (prevista '+sAc(prev)+'; diferença '+(er>=0?'+':'')+er+' ms)']);
+    r.dur=sAc(tot);
+  } else if(a.inter){
+    const por=a.di.por==='bomba_manual'?'porque ligaram/desligaram uma bomba manualmente':'pelo botão Parar', onde=ORIG_AC[a.inter[4]];
+    ch.push(['info','Interrompida na etapa “'+(a.di.etapa||'?')+'” depois de '+sAc(+a.di.apos_ms||0)+', '+por+(onde?' ('+onde.replace(/^pel[oa] /,'')+')':'')]);
+    r.dur=sAc(+a.di.apos_ms||0);
+  } else if(a.semFim) ch.push(['erro','Não terminou: '+a.semFim]);
+  r.status=ch.some(x=>x[0]==='erro')?'atencao':a.inter?'interrompida':a.fim?'ok':a.semFim?'atencao':'andamento';
+  return r;
+}
+
+function pintaAcion(linhas){
+  linhasAc=linhas;
+  const todos=montaAcionamentos(linhas), conta={};
+  FILTROS_AC.forEach(([k])=>conta[k]=k==='todos'?todos.length:k==='atencao'?todos.filter(r=>r.status==='atencao').length:todos.filter(r=>r.f===k).length);
+  const fil=$('filtrosAc'); fil.textContent='';
+  for(const [k,nome] of FILTROS_AC){
+    const b=document.createElement('button'); b.type='button';
+    b.textContent=nome+' ('+conta[k]+')'; b.className=(filtroAc===k?'sel':'')+(k==='atencao'&&conta[k]?' ruim':'');
+    b.setAttribute('aria-pressed',filtroAc===k); b.onclick=()=>{ filtroAc=k; pintaAcion(linhasAc); };
+    fil.append(b);
+  }
+  const certos=todos.filter(r=>r.status==='ok').length;
+  $('resumoAc').textContent=todos.length?todos.length+' acionamentos nos registros carregados · '+certos+' certos · '+
+    conta.atencao+' para conferir'+(todos.length-certos-conta.atencao?' · '+(todos.length-certos-conta.atencao)+' interrompidos ou em andamento':''):'';
+  const vis=todos.filter(r=>filtroAc==='todos'||(filtroAc==='atencao'?r.status==='atencao':r.f===filtroAc)).reverse().slice(0,80);
+  const el=$('acion'); el.textContent='';
+  if(!vis.length){ const s=document.createElement('span'); s.className='sub';
+    s.textContent=todos.length?'Nenhum acionamento deste tipo nos registros carregados.':TXT_SEM_AC; el.append(s); return; }
+  for(const r of vis){
+    const card=document.createElement('div'); card.className='ac '+r.status;
+    const topo=document.createElement('div'); topo.className='acTopo';
+    const selo=document.createElement('span'); selo.className='selo'; selo.textContent=SELO_AC[r.status];
+    const q=document.createElement('span'); q.className='q'; q.textContent=r.quando;
+    topo.append(selo,q);
+    const t=document.createElement('b'); t.textContent=r.nome;
+    const g=document.createElement('span'); g.className='grp'; g.textContent=[r.grupo,r.tipo==='manual_bomba'||r.tipo==='chuva_sem'?'':r.origem,r.dur].filter(Boolean).join(' · ');
+    const p=document.createElement('p'); p.textContent=r.desc;
+    const ul=document.createElement('ul');
+    for(const [st,txt] of r.checks){ const li=document.createElement('li'); li.className=st; li.textContent=txt; ul.append(li); }
+    card.append(topo,t,g,p,ul); el.append(card);
+  }
+}
+function vistaReg(v){
+  vistaAc=v;
+  [['ac','vAc'],['ev','vEv']].forEach(([k,id])=>{ $(id).classList.toggle('sel',k===v); $(id).setAttribute('aria-checked',k===v); });
+  $('acBox').hidden=v!=='ac'; $('lista').hidden=v!=='ev';
+}
+function pintaRegs(linhas){ pintaLista(linhas); pintaAcion(linhas); }
+function baixaAcionamentos(){
+  const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
+  const ls=['data_hora;grupo;tipo;origem;resultado;duracao;descricao;verificacoes'].concat(
+    montaAcionamentos(linhasAc).map(r=>[r.dataHora,r.grupo,r.nome,r.origem,SELO_AC[r.status].slice(2),r.dur,q(r.desc),
+      q(r.checks.map(([st,t])=>({ok:'[OK] ',erro:'[ERRO] ',info:'[INFO] '}[st])+t).join(' | '))].join(';')));
+  baixa('acionamentos_'+hoje()+'.csv',ls);
 }
 function baixa(nome,linhas){   /* CSV com ; e BOM: abre direto no Excel em português */
   const blob=new Blob(['﻿'+linhas.join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'});
@@ -767,12 +1047,12 @@ let regLinhas=[], regVistos=new Set(), histBuf=null, tHist=null;
 const tempos=[], enviados={};
 function addReg(l){ l=l.trim(); if(!l||regVistos.has(l)) return; regVistos.add(l); regLinhas.push(l); }
 function recebeReg(topico,txt){
-  if(topico===T+'log'){ addReg(txt); if($('aba3').classList.contains('ativa')) pintaLista(regLinhas); return true; }
+  if(topico===T+'log'){ addReg(txt); if($('aba3').classList.contains('ativa')) pintaRegs(regLinhas); return true; }
   if(topico!==T+'hist') return false;
   if(txt.startsWith('#fim')){
     const h=histBuf||[], vistos=new Set(h); histBuf=null; clearTimeout(tHist);
     regLinhas=h.concat(regLinhas.filter(l=>!vistos.has(l))); regVistos=new Set(regLinhas);
-    pintaLista(regLinhas);
+    pintaRegs(regLinhas);
     $('histBtn').disabled=false; $('histBtn').textContent='Carregar histórico do ESP32 ('+h.length+' eventos)';
     return true;
   }
@@ -787,7 +1067,7 @@ function pedeHistorico(){
 function baixaEventos(){ baixa('registros_esp32_'+hoje()+'.csv',[CAB_REG].concat(regLinhas)); }
 function apagaReg(){
   perguntaSol('Apagar os registros?','Isso apaga todos os registros gravados no ESP32.','Apagar registros',
-    ()=>{ if(publica('a=apagarlog')){ regLinhas=[]; regVistos=new Set(); pintaLista(regLinhas); } },null,
+    ()=>{ if(publica('a=apagarlog')){ regLinhas=[]; regVistos=new Set(); pintaRegs(regLinhas); } },null,
     'Se for usar nos testes do TCC, baixe o CSV antes.');
 }
 /* tempo de resposta: do toque até o estado com o mesmo "ack" voltar do ESP32 */
