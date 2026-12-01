@@ -442,6 +442,7 @@ html[data-tema="claro"] .ac{--av:#B45309}
     <div class="cfgSec">
       <div class="rot">Rede do ESP32 (internet)</div>
       <div class="cfgLin"><span>Wi-Fi</span><span id="cWifi">—</span></div>
+      <div class="cfgLin"><span>Escolhida</span><span id="cOrig">—</span></div>
       <div class="cfgLin"><span>Situação</span><span id="cEstado">—</span></div>
       <div class="cfgLin"><span>Sinal</span><span id="cSinal">—</span></div>
       <div class="cfgLin"><span>IP na rede</span><span id="cIp">—</span></div>
@@ -453,7 +454,7 @@ html[data-tema="claro"] .ac{--av:#B45309}
       <div class="cfgLin"><span>Relógio</span><span id="cRel">—</span></div>
       <div class="cfgLin"><span>Firmware</span><span id="cVer">—</span></div>
     </div>
-    <span class="sub" style="display:block;margin-top:14px">Para trocar o Wi-Fi da internet, mude WIFI_CASA_NOME e WIFI_CASA_SENHA no arquivo segredos.h e grave a placa de novo.</span>
+    <span class="sub" style="display:block;margin-top:14px">Para trocar o Wi-Fi da internet: conecte o celular na rede LimpezaSolar (senha 12345678), abra 192.168.4.1 e toque na engrenagem.</span>
   </div>
 </div>
 
@@ -1159,6 +1160,7 @@ function pintaCfg(){
     on('cSinal',s.wifiOk&&s.rssi?s.rssi+' dBm ('+qualidadeSinal(s.rssi)+')':'—', s.wifiOk&&s.rssi<-75?'ruim':'');
     on('cIp',s.wifiOk&&s.ip?s.ip:'—');
   }
+  on('cOrig',!s.inet&&!s.wifiSite?'—':s.wifiSite?'pelo site local':'no segredos.h');
   on('cNuvem',s.nuvem?'Ativo':'Desconectado',s.nuvem?'bom':'ruim');
   on('cRel',s.relogio?s.relogio+(typeof textoFuso==='function'?textoFuso(s.fuso):''):'ainda não acertado');
   on('cVer',s.ver?'versão '+s.ver:'—');
