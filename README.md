@@ -1,5 +1,7 @@
 # Limpeza Solar: acesso pela internet (ESP32 + MQTT/EMQX + GitHub Pages)
 
+Versão do firmware: **2.2**. O site da internet (`docs/index.html`) e o site local (dentro do `.ino`) correspondem a essa versão.
+
 ## Como funciona
 
 Pense no EMQX Serverless como uma **central dos Correios** na internet. O ESP32 e o site nunca falam direto um com o outro. Os dois só deixam e retiram cartas na central, cada carta endereçada a um "tópico":
@@ -106,7 +108,17 @@ Entre **10h e 17h**, no horário do local da placa (relógio do ESP32), os dois 
 
 O motivo: com sol forte o vidro da placa fica muito quente. A água fria pode causar choque térmico (microfissuras no vidro e nas células) e manchas, porque evapora rápido demais. Depois de confirmar, o site não pergunta de novo por 10 minutos, para você poder testar as bombas.
 
-É só um aviso: se você confirmar, a limpeza acontece. O **botão BOOT** da placa não avisa, porque não tem tela.
+É só um aviso: se você confirmar, a limpeza acontece.
+
+### Limpeza por chuva: no máximo uma por dia
+
+O sensor de chuva limpa **no máximo uma vez por dia do calendário**. Se chover de novo no mesmo dia, o registro mostra `chuva_ignorada` ("ja limpou por chuva hoje"). À meia-noite o limite zera. Para limpar de novo, o sensor também precisa ter ficado seco por 60 s depois da última chuva. Esse limite é só da chuva: ele não depende do horário programado, e o horário não depende dele. O modo teste não segue essa regra.
+
+### Chuva logo depois de ligar (relógio ainda não acertado)
+
+Logo depois de ligar, o ESP32 fica alguns segundos sem saber a hora, até a internet (NTP) ou o celular acertar o relógio. Nesse tempo a chuva **não limpa**: ela espera o relógio acertar, porque sem a hora não dá para respeitar o bloqueio de 10h–17h nem o limite de 1x por dia. O registro mostra `chuva_bloqueada` com "relogio nao acertado". Quando a hora chega, ele decide normalmente: limpa, espera passar das 17h ou ignora se já limpou hoje. O modo teste continua limpando na hora.
+
+> Na versão anterior, sem relógio, o ESP32 considerava que "não era sol forte" e limpava. Foi isso que aconteceu em 30/11 às 16:20, logo depois de um reinício.
 
 ### Limpeza por chuva entre 10h e 17h
 
@@ -114,7 +126,7 @@ Na aba **Automático**, dentro de "Quando chover", o interruptor **Permitir entr
 - **Desligado (padrão):** se chover entre 10h e 17h, o ESP32 **não** limpa. Se ainda estiver molhado às 17h, ele limpa nessa hora. Enquanto espera, o site mostra "Chovendo agora: a limpeza espera passar das 17h".
 - **Ligado:** a chuva dispara a limpeza a qualquer hora. Para ligar, o site pede confirmação.
 
-Essa regra roda no próprio ESP32 e fica salva na memória: vale mesmo com o site fechado e depois de reiniciar. Se o relógio da placa ainda não tiver acertado, ela não sabe que horas são e deixa a chuva limpar normalmente.
+Essa regra roda no próprio ESP32 e fica salva na memória: vale mesmo com o site fechado e depois de reiniciar. Se o relógio da placa ainda não tiver acertado, a chuva espera o relógio acertar para decidir (veja acima).
 
 A faixa de horário fica em `SOL_INI` e `SOL_FIM` no JavaScript das duas páginas (para os avisos) e em `SOL_INI_H` e `SOL_FIM_H` no firmware (para a regra da chuva). Se mudar, mude nos três lugares.
 
@@ -124,30 +136,49 @@ O ESP32 grava cada evento numa planilha CSV dentro da própria memória flash. O
 
 **Onde baixar:**
 - **Site local** (rede LimpezaSolar ou IP do ESP32 no Wi-Fi do local): aba **Registros → Baixar todos os registros (CSV)**, ou direto em `http://192.168.4.1/registros.csv`.
-- **Site da internet:** aba **Registros → Carregar histórico do ESP32** (últimos 500 eventos) **→ Baixar eventos (CSV)**. Na mesma aba ficam o **tempo de resposta** de cada comando e o botão **Baixar tempos de resposta (CSV)**.
+- **Site da internet:** aba **Registros → Carregar histórico do ESP32** (últimos ~400 registros; o arquivo completo sai pelo site local) **→ Baixar eventos (CSV)**. Na mesma aba ficam o **tempo de resposta** de cada comando e o botão **Baixar tempos de resposta (CSV)**.
 
 Os arquivos usam `;` como separador e abrem direto no Excel em português.
 
-**Colunas:** `data_hora; uptime_s; evento; origem; detalhe; leitura_chuva; rssi_dbm`
-- `uptime_s` são os segundos desde que o ESP32 ligou. Serve para os eventos de antes do relógio acertar, que ficam com `data_hora` vazia.
-- `origem` diz quem causou o evento: `auto`, `botao`, `site_local` ou `internet`.
+**Colunas:** `data_hora; uptime_ms; evento; modo; origem; bomba1_detergente; bomba2_agua; etapa; leitura_chuva; sensor; detalhe; rssi_dbm`
+
+Cada linha é uma "foto" do sistema no instante do evento:
+- `data_hora`: data e hora com **milissegundos** (`2026-11-25 13:41:14.000`), no horário do local da placa. Os eventos dos primeiros segundos, antes de o relógio acertar, recebem a data calculada para trás quando ele acerta. Só ficam sem data se o relógio não acertar em 2 minutos (sem internet e sem ninguém abrir o site).
+- `uptime_ms`: milissegundos desde que o ESP32 ligou. Serve para calcular intervalos com precisão.
+- `modo`: o modo de acionamento naquele momento. Pode ser `manual`, `horario` ou `chuva` (durante um ciclo), `manual_bomba` (aba Manual), `seguranca` ou `-` (nada ligado).
+- `origem`: quem pediu. Pode ser `site_local`, `internet` ou `auto` (o próprio ESP32).
+- `bomba1_detergente` / `bomba2_agua`: estado de cada bomba depois do evento (`1` ligada, `0` desligada).
+- `etapa`: `parado`, `detergente`, `pausa` ou `agua`.
+- `leitura_chuva` / `sensor`: valor do sensor de chuva (0–4095) e `seco` ou `molhado`.
 
 | evento | quando acontece | detalhe |
 |---|---|---|
+| `bomba_liga` / `bomba_desliga` | **cada vez que uma bomba liga ou desliga**, em qualquer modo | qual bomba e, ao desligar, **quanto tempo ficou ligada** (`ligada_ms`) |
+| `leitura` | sensor de chuva: **a cada 1 s** com bomba ligada ou ciclo rodando, **a cada 1 min** com tudo parado | (os valores ficam nas colunas) |
+| `limpeza_inicio` | começou um ciclo | motivo, tempo de bomba, duração prevista |
+| `limpeza_fim` | ciclo terminou | **tempo medido de cada etapa**, total, previsto e **erro em ms** |
+| `limpeza_interrompida` | ciclo parado no meio | etapa e quanto tempo já tinha rodado |
+| `seguranca` | bomba passou de 60 s ligada | qual bomba (o `bomba_desliga` vem logo depois, com modo `seguranca`) |
+| `chuva_molhou` / `chuva_secou` | sensor mudou de estado (após 3 s estável) | |
+| `chuva_bloqueada` | choveu entre 10h e 17h com a opção desligada | |
 | `ligou` | o ESP32 ligou ou reiniciou | versão, **motivo do reset** (energia, watchdog, **queda de tensão**...), memória livre |
 | `wifi_on` / `wifi_off` | conectou / caiu o Wi-Fi do local | IP e **tempo para conectar** |
 | `nuvem_on` / `nuvem_off` / `nuvem_falha` | conexão com o EMQX | **tempo da conexão TLS**, código de erro |
 | `relogio_ok` | relógio acertado | fonte: `internet_ntp` ou `celular` |
-| `limpeza_inicio` | começou um ciclo | motivo (manual, horário, chuva, botão), tempo de bomba, duração prevista |
-| `limpeza_fim` | ciclo terminou | **tempo medido de cada etapa**, total, previsto e **erro em ms** |
-| `limpeza_interrompida` | ciclo parado no meio | etapa e quanto tempo já tinha rodado |
-| `bomba` / `bombas_desligadas` | bomba ligada/desligada à mão | qual bomba |
-| `seguranca` | bomba desligada pelo limite de 60 s | qual bomba |
-| `chuva_molhou` / `chuva_secou` | sensor mudou de estado (após 3 s estável) | leitura na coluna `leitura_chuva` |
-| `chuva_bloqueada` | choveu entre 10h e 17h com a opção desligada | |
-| `leitura` | a cada 5 min | leitura do sensor (só no CSV, não aparece na lista) |
 | `config` | alguma configuração mudou | o que mudou (ex.: `horario=06:30 tc=10`) |
 | `comando_ignorado` | pediu limpeza com outra em andamento | |
+
+Exemplo de um ciclo manual pedido pela internet (trecho real, gerado rodando o firmware no PC com o hardware simulado):
+
+```
+2026-11-25 13:41:14.000;20000;limpeza_inicio;manual;internet;0;0;detergente;100;seco;motivo=manual tempo_bomba_s=5 previsto_s=25;-61
+2026-11-25 13:41:14.000;20000;bomba_liga;manual;internet;1;0;detergente;100;seco;bomba=1 (detergente);-61
+2026-11-25 13:41:15.210;21210;leitura;manual;auto;1;0;detergente;100;seco;;-61
+2026-11-25 13:41:19.005;25005;bomba_desliga;manual;auto;0;0;detergente;100;seco;bomba=1 (detergente) ligada_ms=5005;-61
+2026-11-25 13:41:34.010;40010;bomba_liga;manual;auto;0;1;agua;100;seco;bomba=2 (agua);-61
+2026-11-25 13:41:39.015;45015;bomba_desliga;manual;auto;0;0;agua;100;seco;bomba=2 (agua) ligada_ms=5005;-61
+2026-11-25 13:41:39.015;45015;limpeza_fim;manual;auto;0;0;parado;100;seco;detergente_ms=5005 pausa_ms=15005 agua_ms=5005 total_ms=25015 previsto_ms=25000 erro_ms=15;-61
+```
 
 **Ideias de testes** (cada um sai pronto de um filtro na planilha):
 1. **Precisão do ciclo:** faça 10 limpezas de 5 s e 10 de 10 s, filtre `limpeza_fim` e calcule média e desvio do `erro_ms`.
@@ -156,9 +187,75 @@ Os arquivos usam `;` como separador e abrem direto no Excel em português.
 4. **Bloqueio por sol forte:** entre 10h e 17h, com a opção desligada, molhe o sensor. Deve aparecer `chuva_bloqueada` e **nenhuma** `limpeza_inicio`.
 5. **Segurança:** ligue uma bomba manualmente e espere. Deve aparecer `seguranca` em cerca de 60 s.
 6. **Queda e recuperação:** desligue o roteador por 1 minuto e religue. Meça o tempo entre `wifi_off`, `wifi_on` e `nuvem_on`.
-7. **Horário programado:** programe para daqui a 2 minutos e confira `limpeza_inicio` com motivo=horário no minuto certo.
+7. **Horário programado:** programe para daqui a 2 minutos e confira `limpeza_inicio` com motivo=horário no minuto certo. Repita com **Repetir = Todo mês** e veja `proxima=` um mês depois.
 
-> A memória guarda cerca de 600 KB, o que dá semanas de uso normal. Quando enche, os registros mais antigos saem primeiro. Antes de uma bateria de testes, use **Apagar registros** para começar com a planilha limpa. Na Arduino IDE, mantenha um *Partition Scheme* que tenha SPIFFS (o padrão tem).
+> A memória guarda cerca de 1 MB (uns 5 dias com o sensor gravado a cada minuto; mais, se mudar `REG_AMOSTRA_PARADO` no `.ino`). Quando enche, os registros mais antigos saem primeiro. Antes de uma bateria de testes, use **Apagar registros** para começar com a planilha limpa. Na Arduino IDE, mantenha um *Partition Scheme* que tenha SPIFFS (o padrão tem).
+
+## Repetição do horário programado
+
+Na aba **Automático**, o campo **Repetir** vale só para o **Horário programado**:
+
+- **Todo dia:** limpa todos os dias no horário escolhido.
+- **Todo mês / a cada 2 a 12 meses:** escolha a **data da próxima limpeza**. Nessa data, no horário, ele limpa e marca a próxima para N meses depois (05/12 → 05/02 → 05/04...).
+- **Dia 29, 30 ou 31:** nos meses sem esse dia vale o último dia do mês, e depois volta ao dia escolhido.
+- **ESP32 desligado na data:** limpa no 1º dia ligado, no mesmo horário (`atrasada_desde=`).
+- **Fica salvo na memória:** a data da próxima limpeza vale mesmo depois de reiniciar.
+- **Limpeza já em andamento no horário:** se, no horário programado, já houver uma limpeza em andamento (manual ou por chuva) ou uma bomba ligada pela aba Manual, o ESP32 **não inicia outra**. A que está em andamento vale como a do horário, e o registro mostra `horario_ignorado` ("limpeza em andamento" ou "bomba ligada manualmente"). Com repetição em meses, a próxima data avança normalmente.
+- **Registros:** cada limpeza pelo horário grava `programado=HH:MM` e, com repetição em meses, `repetir_meses=N proxima=AAAA-MM-DD`.
+
+A chuva não segue essa repetição: ela tem o próprio limite de uma limpeza por dia (veja "Limpeza por chuva" acima).
+
+## Trocar o Wi-Fi pelo celular (sem gravar a placa)
+
+1. Conecte o celular na rede **LimpezaSolar** (senha 12345678) e abra **192.168.4.1**.
+2. Toque na **engrenagem** (canto de cima) → **Trocar o Wi-Fi da internet** → **Procurar redes**.
+3. Toque na rede, digite a senha e toque em **Salvar e conectar**. A tela mostra "✓ Conectado" quando o ESP32 entrar na rede e na nuvem.
+
+- A rede escolhida fica salva no ESP32: continua valendo depois de desligar e ligar.
+- Ela tem prioridade sobre o `segredos.h`. **Voltar para a rede do segredos.h** apaga a escolha.
+- Só aparecem redes de 2,4 GHz. Redes que pedem login numa página (portal) não funcionam.
+- A senha não aparece no site, nos registros nem no MQTT. Por segurança, isso só pode ser feito pelo site local, não pela internet. Quem estiver na rede LimpezaSolar consegue trocar, então troque a senha 12345678 (`AP_SENHA`) se o protótipo ficar em lugar público.
+- Ao trocar de rede, o celular pode sair da LimpezaSolar por alguns segundos, porque o rádio muda de canal.
+
+## Aba Registros: acionamentos com conferência
+
+A aba **Registros** abre em **Acionamentos**: cada limpeza, ou bomba ligada à mão, vira um cartão. Os eventos de cada acionamento (bombas, etapas, tempos) ficam juntos no mesmo cartão. Em **Todos os eventos** continua a lista completa.
+
+- **Filtros por modo:** Horário · Sensor de chuva · Manual (completa) · Manual (1 bomba) · Conferir (só os que tiveram algum problema).
+- **Descrição:** diz como foi acionado. Por exemplo: "Limpeza automática pelo sensor de chuva: o sensor ficou molhado por 10 s seguidos" ou "Bomba 2 (água) ligada manualmente pela internet".
+- **Conferência:** cada cartão mostra ✓ (certo), ✗ (errado) ou i (informação). Ela compara o que o ESP32 gravou com o que ele devia fazer:
+
+| Modo | O que é conferido |
+|---|---|
+| Horário | começou menos de 1 s depois do horário programado; limpeza atrasada porque o ESP32 estava desligado no dia |
+| Sensor de chuva | leitura acima do limite (800); ≥ 10 s molhado; no máx. 1 por dia; não limpou entre 10h–17h sem a opção ligada |
+| Todas as limpezas completas | nunca as duas bombas juntas; ordem detergente → pausa → água; tempo de cada etapa (tolerância 0,5 s) e total (tolerância 1 s); interrompida (onde e por quê); ESP32 reiniciou no meio |
+| Manual (1 bomba) | só ela ligada; trava desligou a outra antes; quanto tempo ficou ligada e quem desligou; segurança de 60 s |
+| Chuva sem limpeza | ignorada por já ter limpado hoje; bloqueada no sol forte |
+
+- O selo do cartão resume: **✓ Certo**, **⚠ Conferir**, **■ Interrompida** ou **● Em andamento**.
+- **Baixar acionamentos (CSV):** uma linha por acionamento, com modo, origem, duração, descrição e todas as conferências ([OK]/[ERRO]/[INFO]). Dá para usar direto como tabela de resultados no TCC.
+- O site local analisa os ~400 últimos registros. Na nuvem, toque em **Carregar histórico do ESP32** para analisar até 500.
+
+## Uma bomba por vez
+
+O firmware nunca deixa as duas bombas ligadas juntas, em nenhum modo. Se alguém ligar uma bomba com a outra ligada, a outra desliga primeiro, e o registro mostra o evento `intertravamento`. Isso também protege a fonte de 12 V e 3 A.
+
+## Modo teste do sensor de chuva (só para os usuários Vini e Iago)
+
+No site da internet, quem entra com o usuário **Vini** ou **Iago** vê, na aba **Automático**, a caixa **Modo teste do sensor de chuva**. Para isso funcionar, crie no EMQX (**Access Control → Authentication**) os usuários `vini` e `iago`, cada um com senha própria. Para liberar outra pessoa, inclua o nome em `USUARIOS_TESTE`, no começo do script do `index.html`.
+
+Com o modo teste ligado:
+- a chuva dispara a limpeza **a qualquer hora**, mesmo com "Quando chover" desligado;
+- não há o limite de 1 limpeza por chuva por dia nem bloqueio de 10h–17h;
+- o sensor rearma com **3 s seco** (no normal são 60 s);
+- o botão **Simular chuva agora** inicia na hora uma limpeza por chuva, sem molhar o sensor.
+
+No registro, essas limpezas aparecem com `teste=1` (e `simulado=1` quando forem pelo botão), para separar dos testes reais.
+
+O modo teste **não fica salvo**: desliga sozinho depois de **2 h** e também quando o ESP32 reinicia.
+
+> A restrição é só na tela: o modo aparece apenas para esses usuários. Quem tiver outro login do EMQX e souber o comando `tx=1` conseguiria ligá-lo. Como o modo teste não faz nada além do que já é possível pela limpeza manual, isso não abre risco novo.
 
 ## Segurança
 
